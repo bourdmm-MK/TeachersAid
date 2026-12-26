@@ -2,10 +2,13 @@
 
 Updated 2026-12-26.
 
-**Phase: first real homework, assignment 01 of 20123 (2027a), 51 submissions.** Its solution is approved (how to write one: `SOLUTIONS.md`).
-One submission was checked and approved after her corrections (`tools/mark.py`). The others are being checked; she moves each one she agrees with into `good/`.
- She drops files in the knowledge folder's `_to_check/`; check them by
-[`GRADING.md`](GRADING.md); results go to `_checked/`. Every grade is a proposal.
+**Phase: first real homework, assignment 01 of 20123 (2027a), two groups.** Its solution is approved (how to write one: `SOLUTIONS.md`).
+All files are checked and in the knowledge folder's `_checked/`, one folder per group, with one table of every deduction beside them.
+**Group 01 is finished: she went over every file and moved them all to `good/`** (2026-12-26). Never touch that folder without her word.
+**Group 81:** read again by the rules of group 01, then it waits for her.
+What group 01 taught is in one place, for every checker: `_general/מדריך בדיקה.md` in the knowledge folder (start there), details in `rules.md`.
+New work: put it in `_to_check/`; check by [`GRADING.md`](GRADING.md). Every grade is a proposal. The same mistake must cost the same for
+everyone: compare all deductions before delivering.
 
 ## Done
 
@@ -17,7 +20,8 @@ One submission was checked and approved after her corrections (`tools/mark.py`).
 ## Next
 
 1. Her answers to `_general/questions_for_marianna.md` → write them, dated, under "החלטות של מריאנה" in `_general/rules.md`.
-2. Finish assignment 01; her corrections become rules. Compare what she changed with what was proposed.
+2. Group 81 of assignment 01: her corrections become rules; the ones she agrees with go to `good/`.
+   Then her review of the solutions of assignments 02 to 04 and of the workshop.
 3. Later: exams and quizzes, other institutions (`Afeka_Lab`).
 
 ## Known limits

@@ -11,12 +11,13 @@ folder in Google Drive (`knowledge` in `config.local.json`), one folder per cour
 | `OpenU_yesodot/yesodot-mugbar/` | 20125 |
 
 In each: `course.md` (how she checks this course), `maman_NN.md` (questions, answers, common errors and their price),
-`deductions.csv` (every deduction read), `scores.csv`, `questions_solutions/`. Rules for all courses: `_general/rules.md`;
-her decisions in it win over anything learned from old files.
+`deductions.csv` (every deduction read), `scores.csv`, `questions_solutions/`. **Start with `_general/מדריך בדיקה.md`**, the checking guide: all her
+decisions by subject, with the price of each kind of error, on two pages. Details, dates and examples: `_general/rules.md`. Both win over
+anything learned from old files.
 
 ## Steps
 
-1. **Read** `_general/rules.md`, the course's `course.md` and the `maman_NN.md` of this assignment. Assignment numbers move between
+1. **Read** `_general/מדריך בדיקה.md`, then `_general/rules.md`, the course's `course.md` and the `maman_NN.md` of this assignment. Assignment numbers move between
    semesters: match by the questions themselves, not by the number. A question that is not there: solve it yourself first, say so.
 2. **Look at every page** (`tools/show.py`), at full size where the writing is small. Handwriting you cannot read is reported as
    unreadable, never guessed.
@@ -26,10 +27,25 @@ her decisions in it win over anything learned from old files.
 5. **Price each error** in this order: her decision in `_general/rules.md` → the same error in `maman_NN.md` → the same kind in
    `course.md` → the closest row in `deductions.csv`. No precedent: propose a number and mark it `new`.
    When precedents disagree, take the most common one and mark it `disputed`.
-6. **Comments** in her voice: short, direct, saying what to do. Hebrew, starting from her own wording in `course.md`.
+   A calculation slip, or a slip in writing with the right expression a few lines above and a right end, is pointed out and costs 0.
+   A wrong value put in after a fully right way: "טעות בהצבה", 0; put in from a physical misunderstanding: usually -1. A minus that vanishes: -1.
+6. **Comments** in her voice, in Hebrew: short, direct, right beside the place they are about, starting from her own wording in `course.md`.
+   - They say what to do next time ("לרשום נוסחה", "להסביר מאיפה"). Something needless is only "מיותר", never "למחוק": the work is already handed in.
+   - When it is unclear what the student did, do not guess: "לא ברור איך הגעת לזה", then the way to do it.
+   - No part letter, unless the comment is on a whole part ("בסעיף ג"). A small omission (a square) is written in at the spot.
+   - What is carried gets only "נגרר". One comment for a repeated mistake, tied to all its places. A time range names both ends, a value its symbol and units.
+   - **Never comment on:** what the student already wrote correctly somewhere else, wording whose meaning is right, units inside a calculation, missing
+     units in a half-symbolic result (T₁ = 4m), a final answer left as a root, 10 put in for g (unless the question asks to keep g), a letter the
+     question itself uses. Read the question's text before any comment on notation.
+   - **Points:** a circle with the number, at the mistake, and nothing more: no "ירדו..." beside the score. On a dark photo it is white inside
+     (`mark.py` does it). Never more than the part is worth; a division of points that is not in the assignment is assumed: ask her.
+   - **Order:** the checked file runs in question order; a file scanned in another order gets `"order"` in its CHECK.json.
+   - **Ticks:** beside every right result and the central right equations on the way (each sum of forces, position equations), about 2 to 4 on a
+     page, never on every line; every page with work on it shows a mark. Right number, wrong units: a tick with a line through it (`half`).
 7. **Check yourself:** deductions add up to the table; no error charged twice; no correct line marked wrong. Before taking points,
    look at the student's line again: a misread symbol is the most likely mistake of the checker, not of the student.
    A digit that looks wrong: zoom in, compare it with the same digit elsewhere on the student's pages, and with the next line.
+   A minus sign can hide right beside an equals sign: zoom in on every sign before calling an equation right or wrong.
    For a force diagram, first name the body each arrow is drawn on.
    Then make a second pass over the parts marked fully correct: missing units, axes, signs, unexplained steps.
 
@@ -47,13 +63,16 @@ the precedent (code or rule), and certainty (`sure` / `check`). Then: what could
 `_checked/<semester and course>/<assignment>/<group>/`, one folder for each group. **Only PDF, under the original file name of the submission**, never
 Word, never a new name. She moves a file she agrees with into the group's `good/` folder: only she puts files there, and a file there is never
 changed. What stays outside `good/` is still being worked on. The table for the teacher (codes, precedents, certainty) is one notes file
-beside the groups. A student may hand in several files (one per question): the scores of all of them go on the cover of the first.
+beside the groups. A student who hands in several files (one per question) gets one joined PDF under the first file's
+name: the cover, then all questions in order.
 A file that is open at her side cannot be replaced: say so, do not add a second copy under another name in the group folder.
 
 ## Learning
 
 - Her correction of a proposal is a rule by example: write it, dated, in `_general/rules.md` (all courses) or `course.md` /
-  `maman_NN.md` (one course or question), so the same mistake does not come back.
+  `maman_NN.md` (one course or question), so the same mistake does not come back. A general one also goes into the guide, `מדריך בדיקה.md`.
+- She may let one student off once ("חד פעמי"): note it, never use it as a precedent.
+- After a correction, look for the same case in all the other files, and fix those too; ask before touching a file in `good/`.
 - **Blind test:** files with `holdout=1` in the index were never read. `show.py CODE --blind` shows them without her marks. Write the
   scores down first, then `show.py CODE --reveal` and compare. A file that was revealed is used up: set its `holdout` to `used`.
 

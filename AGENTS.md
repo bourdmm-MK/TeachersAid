@@ -3,6 +3,7 @@
 1. **Always answer Marianna in Hebrew**, also when she writes in English (her rule, 2026-12-26). Code and these files are in English;
    the knowledge in Drive and the comments to students are in Hebrew.
 2. Read [`STATUS.md`](STATUS.md) first. Checking anything: follow [`GRADING.md`](GRADING.md).
+   Its first stop is the checking guide in the knowledge folder, `_general/מדריך בדיקה.md`: her decisions by subject.
    Writing a solution: follow [`SOLUTIONS.md`](SOLUTIONS.md), her corrections of the first one, before writing a line.
 3. **This repository is public.** Never commit student work, names, ID numbers (file names of submissions contain them), grades,
    assignment solutions or `config.local.json`. `.gitignore` blocks the usual file types; look at `git status` before every commit.

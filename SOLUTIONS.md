@@ -32,3 +32,10 @@ Output: Word and PDF, in Hebrew. Code: `tools/hebrew_doc.py` (text, equations) a
 Recompute every number separately · `check()` in `hebrew_doc.py` prints 0 Hebrew runs without direction · look at **every** page of the
 PDF, not only the changed one · no letter touches a line · if her file is open (locked), save under a new name and say so · when she
 approves, only the last version stays.
+
+## Her corrections of 2026-12-26 (assignments 02 to 04)
+
+- **Notation:** use the letters of the question. Lenses with no letters given: p and s.
+- **A curved slope is not circular motion.** No mv²/R unless the question gives an arc. Solve by work and energy; for friction split the slope
+  into short inclined planes of different angles, zoom in on one, draw its forces and show that the acceleration does not depend on the mass.
+- **An equation is one colour, all of it** (2026-12-26): the fraction bar, the root sign and the brace take the colour of the letters. `tools/hebrew_doc.py` does it.

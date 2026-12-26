@@ -2,20 +2,24 @@
 
 mark.py SUBMISSION.pdf CHECK.json OUT.pdf        a warning is printed for a comment that covers writing or does not fit
 CHECK.json: {"scores": {"1": 18, ...}, "pages": {"1": [["margin", 260], ["score", x, y, "18/20"], ["ok", x, y], ["minus", x, y, 2],
+             ["half", x, y], ["write", x, y, "t<sup>2</sup>"], ["brace", x, y0, y1], ["blank"],
              ["text", x0, y0, x1, y1, "Hebrew, <sub> allowed"]]}}
+"ok" = a tick; "half" = a tick with a slanted line through it: the number is right, its units or symbol are not. "write" = a small correction
+written in at the very place (a forgotten square, the right number), its left edge at x and its line at y. "brace" = a bracket that ties one
+comment to several lines. "blank" = this page has no solution on it (empty, title page, letter), so it needs no mark.
 Positions are pixels of the pictures made by `pages.py`. "margin" adds an empty strip of that width on the right of the page (x from the
 page's width on), for a page with no free space. "scores": {} = no cover (a further file of the same student).
 Scores and circled deductions must agree: every score is the maximum less its circles.
+"order": [3, 1, 2] = optional, the pages of the submission in question order, when they were scanned in another order.
 """
 import json
+import re
 import sys
+from html import unescape
 
 import pymupdf
 
 RED = (.8, .05, .1)
-CSS = "* {font-family: David; color: #c8102e; font-size: %spx; direction: rtl; text-align: right; line-height: 1.1}"
-FONTS = pymupdf.Archive("C:/Windows/Fonts")
-FACE = "@font-face {font-family: David; src: url(david.ttf);} @font-face {font-family: David; font-weight: bold; src: url(davidbd.ttf);}"
 
 
 def scale(page):
@@ -24,10 +28,158 @@ def scale(page):
     return 1060 / w if h > 2 * w else 1500 / max(w, h)
 
 
-def html(page, box, text, size):
-    spare, scale = page.insert_htmlbox(box, f'<div dir="rtl">{text}</div>', css=FACE + CSS % size, archive=FONTS)
-    if scale < .8:
-        print("small text", round(scale, 2), text[:40])
+HEB, LAT = (pymupdf.Font(fontfile=f"C:/Windows/Fonts/{f}.ttf") for f in ("david", "times"))
+OPEN, CLOSE = "([{", ")]}"
+SIGNS = "\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"
+
+
+def words(text):
+    """A comment as words; a word = [(character, level)], level 1 = subscript, 2 = power. None = new line. A formula is one word."""
+    for a, b in (("\u202d", "\x01"), ("\u202c", "\x02")):
+        text = text.replace(a, b)
+    text = re.sub(r"<span[^>]*>", "\x01", text).replace("</span>", "\x02")
+    out, word, level, inside = [], [], 0, False
+    for part in re.findall(r"<[a-z/][^>]*>|&\w+;|.", text, re.S):
+        c = unescape(part)
+        if part.startswith("<br"):
+            out += [word, None]
+            word = []
+        elif len(part) > 1 and part[0] == "<":
+            level = {"<sub>": 1, "<sup>": 2}.get(part, 0)
+        elif c in "\x01\x02":
+            inside = c == "\x01"
+        elif c in SIGNS:
+            continue
+        elif c == "\xa0" or c.isspace() and inside:
+            word.append((" ", 0))
+        elif c.isspace():
+            out.append(word)
+            word = []
+        else:
+            word.append((c, level))
+    merged = []
+    for w in out + [word]:
+        last = merged[-1] if merged else None
+        if w == []:
+            continue
+        if w and last and not any(hebrew(c) for c, _ in w + last) and last[-1][0] not in ",.:;?!":
+            last += [(" ", 0)] + w  # 450 [m], a = 4: one formula also without a span
+        else:
+            merged.append(w)
+    return merged
+
+
+def hebrew(c):
+    return "\u0590" <= c <= "\u05ff"
+
+
+def visual(word):
+    """The characters of one word from left to right: Hebrew reversed, a formula inside it kept in its own direction."""
+    n, runs, i = len(word), [], 0
+    while i < n:
+        c = word[i][0]
+        sign = c in "-+" and i + 1 < n and word[i + 1][0].isalnum() and not hebrew(word[i + 1][0]) and (i == 0 or word[i - 1][0] in OPEN)
+        if hebrew(c) or not (c.isalnum() or c in OPEN + "√Δ|°" or sign):
+            runs.append([word[i]])
+            i += 1
+            continue
+        j = i
+        while j < n and not hebrew(word[j][0]):
+            j += 1
+        while j > i + 1 and (word[j - 1][0] in ",.:;?!- \"'" or word[j - 1][0] in OPEN + CLOSE and unbalanced(word[i:j])):
+            j -= 1
+        if unbalanced(word[i:j]):  # a bracket that belongs to the Hebrew sentence
+            j = i + 1
+        runs.append(word[i:j])
+        i = j
+    mirror = dict(zip("()[]{}", ")(][}{"))
+    return [(mirror.get(r[0][0], r[0][0]), r[0][1]) if len(r) == 1 else q for r in reversed(runs) for q in r]
+
+
+def unbalanced(w):
+    t = "".join(c for c, _ in w)
+    return any(t.count(a) != t.count(b) for a, b in zip(OPEN, CLOSE))
+
+
+def paper(pix, box):
+    """How light the paper is under a box, 0 to 255."""
+    x0, y0, x1, y1 = [int(v) for v in box]
+    v = sorted(b"".join(pix.samples[y * pix.stride + max(x0, 0):y * pix.stride + min(x1, pix.width)] for y in range(max(y0, 0), min(y1, pix.height), 3)))
+    return v[len(v) // 2] if v else 255
+
+
+def html(page, box, text, size, dim=False):
+    """Writes a comment, right to left. The order of the characters is set here, so a formula can never come out reversed."""
+    def look(c, level, s):
+        f = HEB if hebrew(c) or c in " .,:;?!-\"'" else LAT
+        k = s * (.68 if level else 1)
+        return f, k, f.text_length(c, k)
+
+    ws, first = words(text), size
+    while True:
+        lines, x = [[]], 0
+        for w in ws:
+            if w is None:
+                lines.append([])
+                x = 0
+                continue
+            v = visual(w)
+            wide = sum(look(*q, size)[2] for q in v)
+            if x and x + wide > box.width:
+                lines.append([])
+                x = 0
+            lines[-1].append((v, wide))
+            x += wide + .25 * size
+        widest = max(wide for line in lines for _, wide in line)
+        if len(lines) * 1.12 * size <= box.height + .2 * size and widest <= box.width or size < .5 * first:
+            break
+        size *= .96
+    if size < .8 * first:
+        print("small text", round(size / first, 2), text[:40])
+    if dim:  # a dark photo: a light strip behind the comment, or the red cannot be read
+        for i, line in enumerate(lines):
+            wide = sum(w + .25 * size for _, w in line)
+            page.draw_rect(pymupdf.Rect(box.x1 - wide, box.y0 + i * 1.12 * size, box.x1 + .15 * size, box.y0 + (i + 1.12) * 1.12 * size), color=None, fill=(1, 1, 1), fill_opacity=.8)
+    ink = pymupdf.TextWriter(page.rect)
+    for i, line in enumerate(lines):
+        x, y = box.x1, box.y0 + (.85 + i * 1.12) * size
+        for v, wide in line:
+            x -= wide
+            at = x
+            for c, level in v:
+                f, k, step = look(c, level, size)
+                ink.append((at, y + (.18 * size if level == 1 else -.35 * size if level == 2 else 0)), c, font=f, fontsize=k)
+                at += step
+            x -= .25 * size
+    ink.write_text(page, color=RED)
+
+
+def write(page, x, y, text, size):
+    ink = pymupdf.TextWriter(page.rect)
+    for c, level in words(f"<span>{text}</span>")[0]:
+        f, k = HEB if hebrew(c) else LAT, size * (.68 if level else 1)
+        ink.append((x, y + (.18 * size if level == 1 else -.35 * size if level == 2 else 0)), c, font=f, fontsize=k)
+        x += f.text_length(c, k)
+    ink.write_text(page, color=RED)
+
+
+def wording(n, items):
+    """Her rules on comments (2026-12-26) that a program can see."""
+    if not [i for i in items if i[0] != "margin"]:
+        print(f"page {n}: no mark at all; a page with a solution needs a tick, a page without one needs [\"blank\"]")
+    for t in (i[5] for i in items if i[0] == "text"):
+        if re.match(r"\d?[א-ו](, ?[א-ו]|-[א-ו])*[.:] ", t):
+            print(f"page {n}: part letter before a comment; a local comment has none, one on a whole part says 'בסעיף ג'", t[:40])
+        if "נגרר" in t and re.search(r"צריך|נכונה|מקבלים", t):
+            print(f"page {n}: only 'נגרר', without the right value", t[:40])
+        if re.search(r"צומת|נקודת ה?(קשר|חיבור)\b", t):
+            print(f"page {n}: say 'נקודת הקשירה'", t[:40])
+
+
+def score(page, x, y, text, size):
+    ink = pymupdf.TextWriter(page.rect)
+    ink.append((x, y + .85 * size), text, font=pymupdf.Font(fontfile="C:/Windows/Fonts/davidbd.ttf"), fontsize=size)
+    ink.write_text(page, color=RED)
 
 
 def dark(pix, box):
@@ -38,7 +190,7 @@ def dark(pix, box):
     return sum(1 for q in v if q < v[len(v) * 3 // 4] - 70) / len(v) if v else 0
 
 
-def mark(source, out, scores, marks, hide=None):
+def mark(source, out, scores, marks, hide=None, order=None):
     d = pymupdf.open(source)
     if hide:
         flat = pymupdf.open()
@@ -49,6 +201,8 @@ def mark(source, out, scores, marks, hide=None):
             q = flat.new_page(width=p.rect.width, height=p.rect.height)
             q.insert_image(q.rect, stream=p.get_pixmap(matrix=pymupdf.Matrix(1.6 * z, 1.6 * z)).tobytes("jpeg"))
         d = flat
+    for n in range(1, len(d) + 1):
+        wording(n, marks.get(n, []))
     for n, items in marks.items():
         p = d[n - 1]
         z = scale(p)
@@ -64,16 +218,24 @@ def mark(source, out, scores, marks, hide=None):
                 covered = dark(before, a[:4])
                 if covered > .02:
                     print(f"page {n}: covers writing ({covered:.0%})", a[4][:40])
-            if kind == "ok":
+            if kind in ("ok", "half"):
                 x, y = a[0] / z, a[1] / z
                 p.draw_polyline([(x, y), (x + 10 / z, y + 16 / z), (x + 40 / z, y - 26 / z)], color=RED, width=4 / z)
+                if kind == "half":
+                    p.draw_line((x + 16 / z, y - 13 / z), (x + 36 / z, y + 1 / z), color=RED, width=3 / z)
+            elif kind == "write":
+                write(p, a[0] / z, a[1] / z, a[2], 30 / z)
+            elif kind == "brace":
+                x, y0, y1 = [v / z for v in a[:3]]
+                p.draw_polyline([(x - 12 / z, y0), (x, y0), (x, y1), (x - 12 / z, y1)], color=RED, width=2.5 / z)
             elif kind == "score":
-                html(p, pymupdf.Rect(a[0] / z, a[1] / z, (a[0] + 130) / z, (a[1] + 55) / z), f"<b>{a[2]}</b>", 38 / z)
+                score(p, (a[0] + 25) / z, a[1] / z, a[2], 38 / z)
             elif kind == "minus":
-                p.draw_circle((a[0] / z, a[1] / z), 26 / z, color=RED, width=3 / z)
-                p.insert_text(((a[0] - 17) / z, (a[1] + 11) / z), f"-{a[2]}", fontsize=32 / z, color=RED)
+                on_dark = paper(before, [a[0] - 26, a[1] - 26, a[0] + 26, a[1] + 26]) < 185  # a dark photo: white inside the circle
+                p.draw_circle((a[0] / z, a[1] / z), 26 / z, color=RED, fill=(1, 1, 1) if on_dark else None, width=3 / z)
+                p.insert_text(((a[0] - 17) / z, (a[1] + (11 if a[2] < 10 else 8)) / z), f"-{a[2]}", fontsize=(32 if a[2] < 10 else 23) / z, color=RED)
             elif kind == "text":
-                html(p, pymupdf.Rect(*[v / z for v in a[:4]]), a[4], 25 / z)
+                html(p, pymupdf.Rect(*[v / z for v in a[:4]]), a[4], 25 / z, paper(before, a[:4]) < 150)
     if not scores:  # a further file of a student who handed in several: the cover is on the first one
         d.save(out, garbage=4, deflate=True)
         return 0
@@ -89,10 +251,14 @@ def mark(source, out, scores, marks, hide=None):
             shown = t if t.isdigit() else t[::-1]  # Hebrew is written left to right here
             ink.append((cell.x0 + (w - bold.text_length(shown, size)) / 2, cell.y0 + h / 2 + size * .33), shown, font=bold, fontsize=size)
     ink.write_text(c, color=RED)
+    if order:  # the student's pages in question order, behind the cover; pages are only moved, never dropped
+        if sorted(order) != list(range(1, len(d))):
+            raise SystemExit(f"order must name each of the {len(d) - 1} pages once")
+        d.select([0] + order)
     d.save(out, garbage=4, deflate=True)
     return sum(s for _, s in scores)
 
 
 if __name__ == "__main__":
     spec = json.load(open(sys.argv[2], encoding="utf-8"))
-    print("total", mark(sys.argv[1], sys.argv[3], list(spec["scores"].items()), {int(k): v for k, v in spec["pages"].items()}))
+    print("total", mark(sys.argv[1], sys.argv[3], list(spec["scores"].items()), {int(k): v for k, v in spec["pages"].items()}, order=spec.get("order")))

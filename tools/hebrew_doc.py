@@ -31,6 +31,8 @@ def omml(tex, color=None):
     """LaTeX subset -> Word equation: ^ _ \\frac \\sqrt \\text \\cases{a;b} \\sin... Greek, and & with \\\\ for aligned lines."""
     pos = 0
     col = f'<w:color w:val="{color}"/>' if color else ""
+    # the colour of the sign itself (fraction bar, root, brace): the same as the text around it (her rule, 2026-12-26)
+    ctrl = f'<m:ctrlPr><w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/>{col}</w:rPr></m:ctrlPr>'
 
     def run(t, plain=False):
         sty = '<m:rPr><m:sty m:val="p"/></m:rPr>' if plain else ""
@@ -57,14 +59,14 @@ def omml(tex, color=None):
             n = m.group(1)
             if n == "frac":
                 a, b = raw(), raw()
-                return f"<m:f><m:num>{inner(a)}</m:num><m:den>{inner(b)}</m:den></m:f>"
+                return f"<m:f><m:fPr>{ctrl}</m:fPr><m:num>{inner(a)}</m:num><m:den>{inner(b)}</m:den></m:f>"
             if n == "sqrt":
-                return f'<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/><m:e>{inner(raw())}</m:e></m:rad>'
+                return f'<m:rad><m:radPr><m:degHide m:val="1"/>{ctrl}</m:radPr><m:deg/><m:e>{inner(raw())}</m:e></m:rad>'
             if n == "text":
                 return run(raw(), True)
             if n == "cases":
                 rows = "".join(f"<m:e>{inner(x)}</m:e>" for x in raw().split(";"))
-                return ('<m:d><m:dPr><m:begChr m:val="{"/><m:endChr m:val=""/></m:dPr><m:e><m:eqArr>' + rows + "</m:eqArr></m:e></m:d>")
+                return ('<m:d><m:dPr><m:begChr m:val="{"/><m:endChr m:val=""/>' + ctrl + '</m:dPr><m:e><m:eqArr>' + rows + "</m:eqArr></m:e></m:d>")
             if n in UPRIGHT:
                 return run(n if n in ("max", "min") else f"\u2009{n}\u2009", True)
             return run(SYMBOL[n], n in ("sum", "Delta"))
