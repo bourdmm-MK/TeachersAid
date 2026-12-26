@@ -1,0 +1,14 @@
+# PUBLIC REPOSITORY: code only. No student work, no names/IDs, no assignment solutions.
+config.local.json
+.venv/
+work/
+__pycache__/
+*.pdf
+*.docx
+*.doc
+*.xlsx
+*.csv
+*.zip
+*.jpg
+*.jpeg
+*.png

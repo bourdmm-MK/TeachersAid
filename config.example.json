@@ -1,0 +1,6 @@
+{
+  "sources": "folder that holds the checked assignments (read only)",
+  "source_folders": ["course/semester/assignments", "..."],
+  "knowledge": "the HomeAssignments knowledge folder in Google Drive",
+  "work": "local folder for temporary pictures"
+}
