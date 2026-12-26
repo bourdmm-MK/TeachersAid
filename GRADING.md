@@ -11,7 +11,8 @@ folder in Google Drive (`knowledge` in `config.local.json`), one folder per cour
 | `OpenU_yesodot/yesodot-mugbar/` | 20125 |
 
 In each: `course.md` (how she checks this course), `maman_NN.md` (questions, answers, common errors and their price),
-`deductions.csv` (every deduction read), `scores.csv`, `questions_solutions/`. **Start with `_general/מדריך בדיקה.md`**, the checking guide: all her
+`deductions.csv` (every deduction read), `scores.csv`, `questions_solutions/`. **Start with `_general/מתחילים כאן.md`**, the starting page (which file
+for which assignment), then `_general/מדריך בדיקה.md`, the checking guide: all her
 decisions by subject, with the price of each kind of error, on two pages. Details, dates and examples: `_general/rules.md`. Both win over
 anything learned from old files.
 
@@ -19,9 +20,11 @@ anything learned from old files.
 
 1. **Read** `_general/מדריך בדיקה.md`, then `_general/rules.md`, the course's `course.md` and the `maman_NN.md` of this assignment. Assignment numbers move between
    semesters: match by the questions themselves, not by the number. A question that is not there: solve it yourself first, say so.
+   **Multiple choice that asks only for the letter** (workshop): the right letter is a full answer. The guide's prices are for a question of 20 points.
 2. **Look at every page** (`tools/show.py`), at full size where the writing is small. Handwriting you cannot read is reported as
    unreadable, never guessed.
-3. **Is it the right work?** Right assignment, right questions, all parts there, no page missing.
+3. **Is it the right work?** Right assignment, right questions. What was not handed in was not handed in: all the points of that part, the comment
+   "לא הוגש", no request to send it and no waiting. Check what is there.
 4. **Follow the student's own way**, line by line, against the solution. Another correct way gets full marks. Recompute every
    numeric result. Find the *first* place it goes wrong; what follows from it consistently is carried ("נגרר") and costs nothing more.
 5. **Price each error** in this order: her decision in `_general/rules.md` → the same error in `maman_NN.md` → the same kind in
@@ -66,6 +69,9 @@ changed. What stays outside `good/` is still being worked on. The table for the 
 beside the groups. A student who hands in several files (one per question) gets one joined PDF under the first file's
 name: the cover, then all questions in order.
 A file that is open at her side cannot be replaced: say so, do not add a second copy under another name in the group folder.
+
+**A whole group:** `tools/batch.py FOLDER` marks every file and reports any score that does not agree with its circles; `tools/deliver.py` puts a file in
+its group folder and refuses to touch `good/` or a copy that changed since the last delivery.
 
 ## Learning
 

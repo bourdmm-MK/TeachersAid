@@ -5,8 +5,11 @@ Updated 2026-12-26.
 **Phase: first real homework, assignment 01 of 20123 (2027a), two groups.** Its solution is approved (how to write one: `SOLUTIONS.md`).
 All files are checked and in the knowledge folder's `_checked/`, one folder per group, with one table of every deduction beside them.
 **Group 01 is finished: she went over every file and moved them all to `good/`** (2026-12-26). Never touch that folder without her word.
-**Group 81:** read again by the rules of group 01, then it waits for her.
-What group 01 taught is in one place, for every checker: `_general/מדריך בדיקה.md` in the knowledge folder (start there), details in `rules.md`.
+**Group 81:** read again by the rules of group 01 and corrected; it waits for her.
+**Assignment 02 of 20123, both groups:** checked by a session of its own (opened 2026-12-26), the same way.
+Everything learned is in one place, for every checker: `_general/מתחילים כאן.md` in the knowledge folder; it leads to the guide, the rules and the file of
+each assignment (20123: 01 to 04; workshop: 1 to 8).
+**Before checking the workshop:** she has to decide the points of the parts and the prices (questions 21 to 23).
 New work: put it in `_to_check/`; check by [`GRADING.md`](GRADING.md). Every grade is a proposal. The same mistake must cost the same for
 everyone: compare all deductions before delivering.
 
