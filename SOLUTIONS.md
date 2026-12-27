@@ -39,3 +39,7 @@ approves, only the last version stays.
 - **A curved slope is not circular motion.** No mv²/R unless the question gives an arc. Solve by work and energy; for friction split the slope
   into short inclined planes of different angles, zoom in on one, draw its forces and show that the acceleration does not depend on the mass.
 - **An equation is one colour, all of it** (2026-12-26): the fraction bar, the root sign and the brace take the colour of the letters. `tools/hebrew_doc.py` does it.
+- **The data of a body stand right beside it** (v, h in the blue brace), never scattered over the drawing: a rule for every drawing.
+  The brace and everything in it are the navy of the equations, in every assignment: `state()` in `tools/figures.py`.
+- **An answer that is an equation is marked whole**, the left side too.
+- The workshop's solutions are PDF only.

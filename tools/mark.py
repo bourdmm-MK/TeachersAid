@@ -2,11 +2,11 @@
 
 mark.py SUBMISSION.pdf CHECK.json OUT.pdf        a warning is printed for a comment that covers writing or does not fit
 CHECK.json: {"scores": {"1": 18, ...}, "pages": {"1": [["margin", 260], ["score", x, y, "18/20"], ["ok", x, y], ["minus", x, y, 2],
-             ["half", x, y], ["write", x, y, "t<sup>2</sup>"], ["brace", x, y0, y1], ["blank"],
+             ["half", x, y], ["write", x, y, "t<sup>2</sup>"], ["brace", x, y0, y1], ["blank"], ["cross", x0, y0, x1, y1],
              ["text", x0, y0, x1, y1, "Hebrew, <sub> allowed"]]}}
 "ok" = a tick; "half" = a tick with a slanted line through it: the number is right, its units or symbol are not. "write" = a small correction
 written in at the very place (a forgotten square, the right number), its left edge at x and its line at y. "brace" = a bracket that ties one
-comment to several lines. "blank" = this page has no solution on it (empty, title page, letter), so it needs no mark.
+comment to several lines. "cross" = a line through one wrong word, the right word is written above it with "text". "blank" = this page has no solution on it (empty, title page, letter), so it needs no mark.
 Positions are pixels of the pictures made by `pages.py`. "margin" adds an empty strip of that width on the right of the page (x from the
 page's width on), for a page with no free space. "scores": {} = no cover (a further file of the same student).
 Scores and circled deductions must agree: every score is the maximum less its circles.
@@ -18,6 +18,8 @@ import sys
 from html import unescape
 
 import pymupdf
+
+from a4 import a4, tidy
 
 RED = (.8, .05, .1)
 
@@ -96,6 +98,19 @@ def visual(word):
     return [(mirror.get(r[0][0], r[0][0]), r[0][1]) if len(r) == 1 else q for r in reversed(runs) for q in r]
 
 
+ARROWS = dict(zip("⇒→⟹⟶", "⇐←⟸⟵"))
+
+
+def leftward(text):
+    """An arrow between the words of a Hebrew comment points left, the way the comment is read (her rule, 2026-12-26).
+    An arrow inside a formula (<span>), or with no Hebrew beside it, keeps its direction."""
+    parts = re.split(r"(<span.*?</span>)", text, flags=re.S)
+    for k in range(0, len(parts), 2):
+        s = parts[k]
+        parts[k] = re.sub("[" + "".join(ARROWS) + "]", lambda m: ARROWS[m[0]] if any(hebrew(c) for c in s[:m.start()].rstrip()[-1:] + s[m.end():].lstrip()[:1]) else m[0], s)
+    return "".join(parts)
+
+
 def unbalanced(w):
     t = "".join(c for c, _ in w)
     return any(t.count(a) != t.count(b) for a, b in zip(OPEN, CLOSE))
@@ -115,7 +130,7 @@ def html(page, box, text, size, dim=False):
         k = s * (.68 if level else 1)
         return f, k, f.text_length(c, k)
 
-    ws, first = words(text), size
+    ws, first = words(leftward(text)), size
     while True:
         lines, x = [[]], 0
         for w in ws:
@@ -225,6 +240,28 @@ def mark(source, out, scores, marks, hide=None, order=None):
                     p.draw_line((x + 16 / z, y - 13 / z), (x + 36 / z, y + 1 / z), color=RED, width=3 / z)
             elif kind == "write":
                 write(p, a[0] / z, a[1] / z, a[2], 30 / z)
+            elif kind == "cross":
+                p.draw_line((a[0] / z, a[1] / z), (a[2] / z, a[3] / z), color=RED, width=3 / z)
+            elif kind == "ring":  # around a wrong sign or value, [x0, y0, x1, y1]; the right line is written beside it
+                p.draw_oval(pymupdf.Rect(*[v / z for v in a[:4]]), color=RED, width=2.5 / z)
+            elif kind == "sign":  # [x0, y0, x1, y1, right sign]: a circle on the wrong sign and the right one above it (her rule 49)
+                r = pymupdf.Rect(*[v / z for v in a[:4]])
+                p.draw_oval(r, color=RED, width=2.5 / z)
+                x, y, k, w = (r.x0 + r.x1) / 2, r.y0 - 14 / z, 10 / z, 3.5 / z
+                p.draw_line((x - k, y), (x + k, y), color=RED, width=w)
+                if a[4] == "+":
+                    p.draw_line((x, y - k), (x, y + k), color=RED, width=w)
+            elif kind == "missing":  # [x, y, sign, x1, y1]: a sign the student left out, in a circle, with an arrow to its place (her rule 49)
+                x, y, k, w, r = a[0] / z, a[1] / z, 9 / z, 3.5 / z, 17 / z
+                p.draw_circle((x, y), r, color=RED, width=2.5 / z)
+                p.draw_line((x - k, y), (x + k, y), color=RED, width=w)
+                if a[2] == "+":
+                    p.draw_line((x, y - k), (x, y + k), color=RED, width=w)
+                end = pymupdf.Point(a[3] / z, a[4] / z)
+                u = (end - pymupdf.Point(x, y)).unit
+                p.draw_line(pymupdf.Point(x, y) + u * r, end, color=RED, width=2.5 / z)
+                for s in (1, -1):
+                    p.draw_line(end, end - u * (9 / z) + pymupdf.Point(-u.y, u.x) * (s * 6 / z), color=RED, width=2.5 / z)
             elif kind == "brace":
                 x, y0, y1 = [v / z for v in a[:3]]
                 p.draw_polyline([(x - 12 / z, y0), (x, y0), (x, y1), (x - 12 / z, y1)], color=RED, width=2.5 / z)
@@ -237,7 +274,7 @@ def mark(source, out, scores, marks, hide=None, order=None):
             elif kind == "text":
                 html(p, pymupdf.Rect(*[v / z for v in a[:4]]), a[4], 25 / z, paper(before, a[:4]) < 150)
     if not scores:  # a further file of a student who handed in several: the cover is on the first one
-        d.save(out, garbage=4, deflate=True)
+        tidy(a4(d)).save(out, garbage=4, deflate=True)  # one size for all pages, no attachment panel
         return 0
     # cover: a ruled table, question number and score only, everything centred in its cell (her rules, 2026-12-26)
     c = d.new_page(0, width=595, height=842)
@@ -255,7 +292,7 @@ def mark(source, out, scores, marks, hide=None, order=None):
         if sorted(order) != list(range(1, len(d))):
             raise SystemExit(f"order must name each of the {len(d) - 1} pages once")
         d.select([0] + order)
-    d.save(out, garbage=4, deflate=True)
+    tidy(a4(d)).save(out, garbage=4, deflate=True)  # one size for all pages, no attachment panel
     return sum(s for _, s in scores)
 
 

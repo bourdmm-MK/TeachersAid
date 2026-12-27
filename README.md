@@ -7,6 +7,8 @@ courses of the Open University of Israel. The teacher teaches it with checked ex
   private Google Drive folder; the checked files stay where they were and are only read.
 - How an assignment is checked, step by step: [`GRADING.md`](GRADING.md). How a solution is written: [`SOLUTIONS.md`](SOLUTIONS.md). Where the project stands: [`STATUS.md`](STATUS.md).
 
+- Fixed roles a session can take, each a skill (`/sadna`, `/yesodot`, `/postman`, `/coordinator`, `/AfekaLab`): [`roles/`](roles/README.md).
+
 ## Tools (`tools/`)
 
 | Tool | What it does |

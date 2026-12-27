@@ -18,6 +18,10 @@ anything learned from old files.
 
 ## Steps
 
+0. **Take in the files, always, without being asked** (her rule, 2026-12-26): `tools/intake.py FOLDER work/<course>_<assignment> PREFIX`. It opens every zip,
+   gives all pages A4 width (phone photos come 3 to 5 times larger, and the cover then looks tiny), joins the files of one student and gives codes.
+   The zip files stay. `mark.py` gives the checked file A4 width too.
+
 1. **Read** `_general/מדריך בדיקה.md`, then `_general/rules.md`, the course's `course.md` and the `maman_NN.md` of this assignment. Assignment numbers move between
    semesters: match by the questions themselves, not by the number. A question that is not there: solve it yourself first, say so.
    **Multiple choice that asks only for the letter** (workshop): the right letter is a full answer. The guide's prices are for a question of 20 points.
@@ -31,11 +35,12 @@ anything learned from old files.
    `course.md` → the closest row in `deductions.csv`. No precedent: propose a number and mark it `new`.
    When precedents disagree, take the most common one and mark it `disputed`.
    A calculation slip, or a slip in writing with the right expression a few lines above and a right end, is pointed out and costs 0.
-   A wrong value put in after a fully right way: "טעות בהצבה", 0; put in from a physical misunderstanding: usually -1. A minus that vanishes: -1.
+   A wrong value put in after a fully right way: "טעות בהצבה", 0; put in from a physical misunderstanding: usually -1. A minus that vanishes: -1 in Yesodot and Biology, 0 in the workshop; always marked, with a comment (her decision, 2026-12-27).
 6. **Comments** in her voice, in Hebrew: short, direct, right beside the place they are about, starting from her own wording in `course.md`.
    - They say what to do next time ("לרשום נוסחה", "להסביר מאיפה"). Something needless is only "מיותר", never "למחוק": the work is already handed in.
    - When it is unclear what the student did, do not guess: "לא ברור איך הגעת לזה", then the way to do it.
    - No part letter, unless the comment is on a whole part ("בסעיף ג"). A small omission (a square) is written in at the spot.
+   - A wrong plus or minus: a circle on it and the right sign above it (mark `sign`); a sign left out: the sign in a circle with a small arrow to its place (mark `missing`); nothing else, never "sign mistake" (her rule 49, 2026-12-26). An arrow between Hebrew words points left (rule 48; `mark.py` does it).
    - What is carried gets only "נגרר". One comment for a repeated mistake, tied to all its places. A time range names both ends, a value its symbol and units.
    - **Never comment on:** what the student already wrote correctly somewhere else, wording whose meaning is right, units inside a calculation, missing
      units in a half-symbolic result (T₁ = 4m), a final answer left as a root, 10 put in for g (unless the question asks to keep g), a letter the
@@ -71,13 +76,17 @@ name: the cover, then all questions in order.
 A file that is open at her side cannot be replaced: say so, do not add a second copy under another name in the group folder.
 
 **A whole group:** `tools/batch.py FOLDER` marks every file and reports any score that does not agree with its circles; `tools/deliver.py` puts a file in
-its group folder and refuses to touch `good/` or a copy that changed since the last delivery.
+its group folder and refuses to touch `good/` or a copy that changed since the last delivery. **Files over 10 MB** (her decision, 2026-12-27): it puts a
+smaller copy in the group folder and keeps the full-size checked file in the group's `Originals/`. Check at full size; shrinking happens once, at delivery. Always deliver with this tool.
 
 ## Learning
 
 - Her correction of a proposal is a rule by example: write it, dated, in `_general/rules.md` (all courses) or `course.md` /
   `maman_NN.md` (one course or question), so the same mistake does not come back. A general one also goes into the guide, `מדריך בדיקה.md`.
 - She may let one student off once ("חד פעמי"): note it, never use it as a precedent.
+- **Returning on Opal is a job of its own ("הדוור"): [`RETURNING.md`](RETURNING.md).** After a file is attached it moves from `good/` to `good/הוחזר/`;
+  never touch files there. Marking and sending only as written there, with her explicit yes.
+- **A question to her about a student comes with a picture** (2026-12-26: "I need to see what it is about"): the question and the student's own lines, large, without our marks. One case at a time.
 - After a correction, look for the same case in all the other files, and fix those too; ask before touching a file in `good/`.
 - **Blind test:** files with `holdout=1` in the index were never read. `show.py CODE --blind` shows them without her marks. Write the
   scores down first, then `show.py CODE --reveal` and compare. A file that was revealed is used up: set its `holdout` to `used`.

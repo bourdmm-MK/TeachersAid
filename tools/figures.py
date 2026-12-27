@@ -12,6 +12,7 @@ import numpy as np
 
 plt.rcParams.update({"mathtext.fontset": "stix", "font.family": "STIXGeneral", "font.size": 12})
 RED, GREEN, TEAL, PURPLE, BLUE, ORANGE, GREY = "#C0232C", "#2E7D32", "#00838F", "#7A3FA0", "#1F4E9E", "#C2571A", "#555555"
+NAVY = "#1F3864"  # the colour of the solution text and equations
 DPI, UNIT = 220, .5  # UNIT: inches per drawing unit
 
 
@@ -85,6 +86,19 @@ def graph(ax, xl, yl, xmax, ymax, grid=True):
     ax.annotate(yl, (0, 1), (0, 3), ha="center", va="bottom", **k)
     if grid:
         ax.grid(alpha=.3)
+
+
+def state(ax, x, y, lines, side=1, color=NAVY, step=.52):
+    """v, h, ... of one point of the motion, in a brace right beside the body, in the colour of the equations (her rule).
+    side=1: the text is to the right of (x, y); side=-1: to the left."""
+    n = len(lines)
+    h = max(n * step / 2, .4)
+    s = np.linspace(-1, 1, 201)
+    b = .22 - .13 * np.tanh(7 * (1 - abs(s)))
+    b = np.where(abs(s) < .12, b - .1 * (1 - abs(s) / .12), b)
+    ax.plot(x + side * b, y + s * h, color=color, lw=1.3)
+    for i, line in enumerate(lines):
+        ax.text(x + side * .36, y + (n - 1) * step / 2 - i * step, line, color=color, ha="left" if side > 0 else "right", va="center")
 
 
 def hebrew(text):
