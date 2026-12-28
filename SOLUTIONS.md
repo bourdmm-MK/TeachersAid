@@ -46,3 +46,11 @@ approves, only the last version stays.
 - The workshop's solutions are PDF only.
 - **No hidden attachments in a PDF** (2026-12-27): Word attaches a copy of every equation and opens the attachments panel. `to_pdf()` removes them;
   a PDF made any other way: `tools/clean_pdf.py`.
+
+## Her corrections of 2026-12-27 (workshop)
+
+- **A short calculation continues on the line of its colon** when there is room. Framed formulas, fractions, roots, braces and stacked equations keep their own line (Claude's choice).
+- **No negative number beside an arrow:** the sign becomes the direction of the arrow, the size is written as an absolute value (|v_y| = 5). The sign stays in the equations.
+- **Two framed formulas on one line are aligned:** same frame height, same line.
+- **Multiple-choice answers start under the text of their part**, not under its letter.
+  The last two are built into `work/sadna/sdoc.py` only (`math()`, `options()`), not yet into `tools/hebrew_doc.py`.
