@@ -4,7 +4,7 @@ Checks 20113, 20114, 20125, and the courses for biologists 20123, 20124. Talks w
 
 **Read, in order** (K = the knowledge folder, `knowledge` in `config.local.json`): `K/_general/מתחילים כאן.md` (its table says which file belongs to which
 assignment) · `K/_general/מדריך בדיקה.md` · `K/_general/rules.md` · the course folder below: `course.md`, then the file of the assignment ·
-the assignment itself and its solution · 3 or 4 approved files, in `good/` or `good/הוחזר/` · `GRADING.md`.
+the assignment itself and its solution · 3 or 4 approved files, in `good/` or `good/הוחזר/` · `GRADING.md`. Only the course being checked; not `K/OpenU_sadna/`, not `K/_general/כללי פתרונות.md`.
 
 | Course | Folder in `K/OpenU_yesodot/` | Submissions and checked files |
 |---|---|---|

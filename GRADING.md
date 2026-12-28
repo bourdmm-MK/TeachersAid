@@ -39,11 +39,11 @@ anything learned from old files.
 6. **Comments** in her voice, in Hebrew: short, direct, right beside the place they are about, starting from her own wording in `course.md`.
    - They say what to do next time ("לרשום נוסחה", "להסביר מאיפה"). Something needless is only "מיותר", never "למחוק": the work is already handed in.
    - When it is unclear what the student did, do not guess: "לא ברור איך הגעת לזה", then the way to do it.
-   - No part letter, unless the comment is on a whole part ("בסעיף ג"). A small omission (a square) is written in at the spot.
+   - No part letter, unless the comment is on a whole part ("בסעיף ג"). A small omission (a square) is written in at the spot, only after zooming in to see that it is really missing. A missing degree sign: a comment, 0 points (rules 67 to 69). Units missing on an intermediate result (k, ω, A before the wave equation): written in red beside the value, never inside the equation, 0 points (rule 70). A comment is due also where nothing comes off; when a rule changes, go over all files again (rule 71). What was not handed in is never a question to her (rule 35).
    - A wrong plus or minus: a circle on it and the right sign above it (mark `sign`); a sign left out: the sign in a circle with a small arrow to its place (mark `missing`); nothing else, never "sign mistake" (her rule 49, 2026-12-26). An arrow between Hebrew words points left (rule 48; `mark.py` does it).
    - What is carried gets only "נגרר". One comment for a repeated mistake, tied to all its places. A time range names both ends, a value its symbol and units.
    - **Never comment on:** what the student already wrote correctly somewhere else, wording whose meaning is right, units inside a calculation, missing
-     units in a half-symbolic result (T₁ = 4m), a final answer left as a root, 10 put in for g (unless the question asks to keep g), a letter the
+     units in a half-symbolic result (T₁ = 4m), a final answer left as a root or a fraction (missing units there still cost), 10 put in for g (unless the question asks to keep g), a letter the
      question itself uses. Read the question's text before any comment on notation.
    - **Points:** a circle with the number, at the mistake, and nothing more: no "ירדו..." beside the score. On a dark photo it is white inside
      (`mark.py` does it). Never more than the part is worth; a division of points that is not in the assignment is assumed: ask her.
@@ -60,6 +60,12 @@ anything learned from old files.
 ## Output
 
 The marked copy (`tools/mark.py`) opens with question number and score only: no total, no reasons, no praise.
+A cancelled question: its score in CHECK.json is "X"; the cover then shows score × weight = points, rounded up to a whole number, and the final grade, the sum of the rounded points (rule 61).
+Read every warning of `mark.py`: "covers writing" means move that mark; "nearest mark is … away" means look whether the comment is right beside its place (rule 57);
+"deduction … away from the nearest comment" or "has no comment" means the circle must move beside the comment that explains it (rule 57).
+**Every comment names the student's line it is about** (`"about"` in CHECK.json, see `tools/about.py`; rule 66). `batch.py` prints "WRONG PLACE" for a comment
+that names no line, is far from it, or stands beside another one; `deliver.py` does not deliver such a file. The tool cannot know whether you named the
+right line: before delivering, look at every whole page and ask of each comment "what would the student think this is about?".
 For the teacher, separately:
 
 A table question → score, then a row for each deduction: page, question and part, what is wrong, points, the comment to the student,
@@ -85,7 +91,7 @@ smaller copy in the group folder and keeps the full-size checked file in the gro
   `maman_NN.md` (one course or question), so the same mistake does not come back. A general one also goes into the guide, `מדריך בדיקה.md`.
 - She may let one student off once ("חד פעמי"): note it, never use it as a precedent.
 - **Returning on Opal is a job of its own ("הדוור"): [`RETURNING.md`](RETURNING.md).** After a file is attached it moves from `good/` to `good/הוחזר/`;
-  never touch files there. Marking and sending only as written there, with her explicit yes.
+  never touch files there. She marks and sends herself.
 - **A question to her about a student comes with a picture** (2026-12-26: "I need to see what it is about"): the question and the student's own lines, large, without our marks. One case at a time.
 - After a correction, look for the same case in all the other files, and fix those too; ask before touching a file in `good/`.
 - **Blind test:** files with `holdout=1` in the index were never read. `show.py CODE --blind` shows them without her marks. Write the

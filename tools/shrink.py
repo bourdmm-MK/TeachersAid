@@ -27,7 +27,7 @@ def hidden(src, out):
                 d.xref_set_key(x, k, "null")
                 found += 1
     if found:
-        d.save(out, garbage=3, deflate=True)
+        d.save(out, garbage=1, deflate=True)
     d.close()
     return found and os.path.getsize(out) < LIMIT
 
@@ -52,7 +52,7 @@ def shrink(src, out):
     if masked:  # photos with transparency: the library's own way handles them
         d = pymupdf.open(src)
         d.rewrite_images(dpi_threshold=215, dpi_target=200, quality=85)
-        d.save(out, garbage=3, deflate=True)
+        d.save(out, garbage=1, deflate=True)
         d.close()
         if os.path.getsize(out) < LIMIT:
             return 200, 85
@@ -75,7 +75,7 @@ def shrink(src, out):
             im.save(b, 'JPEG', quality=q, optimize=True, subsampling=0 if q > 80 else 2)
             if b.tell() < old:
                 d[first[x]].replace_image(x, stream=b.getvalue())
-        d.save(out, garbage=3, deflate=True)
+        d.save(out, garbage=1, deflate=True)
         d.close()
         if os.path.getsize(out) < LIMIT:
             return dpi, q
@@ -99,7 +99,7 @@ def strokes(src, out):
         d.new_page(n, r.width, r.height).insert_image(pymupdf.Rect(0, 0, r.width, r.height), stream=b.getvalue())
         d.delete_page(n + 1)
         done += 1
-        d.save(out, garbage=3, deflate=True)
+        d.save(out, garbage=1, deflate=True)
         if os.path.getsize(out) < LIMIT:
             break
     d.close()

@@ -223,6 +223,8 @@ def to_pdf(docx):
     ps = ("$ErrorActionPreference='Stop'; $w=New-Object -ComObject Word.Application; $w.Visible=$true; $w.DisplayAlerts=0; "
           f"try {{ $d=$w.Documents.Open('{a}',$false,$true); $d.ExportAsFixedFormat('{b}',17); $d.Close(0) }} finally {{ $w.Quit() }}")
     subprocess.run(["powershell", "-NoProfile", "-Command", ps], check=True, timeout=110)
+    from clean_pdf import clean  # Word hides a copy of every equation in the PDF; she does not want to see them (2026-12-27)
+    clean(b)
     return b
 
 

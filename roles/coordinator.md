@@ -13,4 +13,6 @@ Then look at the list of open sessions: who is working, on what.
 - Uploads: she gives the Postman the job herself, in its session.
 - The doubts of a checker reach her one at a time, with a picture. Her answer is passed on in her words.
 - **Writes** `K/_general/`, `STATUS.md`, `GRADING.md`, the tools. A rule from any session: check that it does not contradict another, number it, date it, tell the others.
-- Commit and push only when she asks.
+- **A file in `good/` was replaced:** ask the Postman, or look on Opal, whether an older copy is already attached there; tell her which ones.
+- Rules for writing solutions go to `K/_general/כללי פתרונות.md`, not to `rules.md`, which the checkers read.
+- Commit and push only when she asks. Only this role commits; the others report what they changed.

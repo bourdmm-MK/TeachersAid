@@ -3,6 +3,8 @@
 a4.py IN.pdf OUT.pdf
 Phone photos are often saved with pages 3 to 5 times larger than A4 (her remark, 2026-12-26). Only the size of the sheet changes: the
 content, its proportions and the resolution of the photos stay as they are. A landscape page gets the width of a landscape A4.
+In all the tools a PDF is saved with garbage=1, never more: 2 to 4 also merge objects, and once pointed a font at a wrong object, so
+Acrobat could not read the page (2026-12-27).
 """
 import re
 import sys
@@ -12,6 +14,12 @@ import pymupdf
 
 def width(r):
     return 842 if r.width > r.height else 595
+
+
+def closed_notes(d):
+    """[(page, text)] of notes that open only with a click: once drawn into the page (bake) their text can no longer be read."""
+    kinds = ("Text", "Highlight", "Underline", "Squiggly", "StrikeOut", "Caret")
+    return [(p.number + 1, a.info["content"].strip()) for p in d for a in p.annots() if a.type[1] in kinds and a.info["content"].strip()]
 
 
 def a4(d):
@@ -56,4 +64,4 @@ def tidy(d):
 
 
 if __name__ == "__main__":
-    tidy(a4(pymupdf.open(sys.argv[1]))).save(sys.argv[2], garbage=4, deflate=True)
+    tidy(a4(pymupdf.open(sys.argv[1]))).save(sys.argv[2], garbage=1, deflate=True)

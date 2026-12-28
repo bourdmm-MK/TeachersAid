@@ -15,7 +15,7 @@ import zipfile
 
 import pymupdf
 
-from a4 import a4
+from a4 import a4, closed_notes
 
 PICTURES = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff"}
 
@@ -48,7 +48,7 @@ def resize(p):
     if e is d:
         return False
     out = io.BytesIO()
-    e.save(out, garbage=4, deflate=True)
+    e.save(out, garbage=1, deflate=True)
     if len(pymupdf.open(stream=out.getvalue(), filetype="pdf")) != len(d):
         raise SystemExit("pages were lost while resizing")
     p.write_bytes(out.getvalue())
@@ -76,6 +76,9 @@ def intake(folder, work, prefix="s"):
                 if kind in PICTURES:
                     whole.insert_pdf(a4(pymupdf.open("pdf", pymupdf.open(p).convert_to_pdf())))
                 elif kind == ".pdf":
+                    with pymupdf.open(p) as d:  # before resize(), which draws the notes into the page
+                        for page, text in [] if d.needs_pass else closed_notes(d):
+                            print(code, "STUDENT'S CLOSED NOTE, page", page, "of file", files.index(p) + 1, "|", text)
                     r = resize(p)
                     resized += bool(r)
                     if r is None:
@@ -85,7 +88,7 @@ def intake(folder, work, prefix="s"):
                 else:
                     print(code, "NOT READ, a file of type", kind)
             if len(whole):
-                whole.save(work / "sub" / f"{code}.pdf", garbage=4, deflate=True)
+                whole.save(work / "sub" / f"{code}.pdf", garbage=1, deflate=True)
             if len(files) > 1:
                 print(code, "joined from", len(files), "files,", len(whole), "pages")
             table[code] = {"group": g.name, "files": [str(p) for p in files]}

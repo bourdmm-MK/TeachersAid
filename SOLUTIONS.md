@@ -2,7 +2,7 @@
 
 Learned from Marianna's corrections of the first one (assignment 01, 2026-12-26, approved in version 14: "מאושרת ומצוינת").
 **Read this before writing any solution, and go through the checklist before she sees it.** The rules in her words, dated, are in the
-knowledge folder: `_general/rules.md`, section "פתרונות שמשחררים לסטודנטים". A new correction goes there, here, and into the code.
+knowledge folder: `_general/כללי פתרונות.md`. A new correction goes there, here, and into the code.
 Output: Word and PDF, in Hebrew. Code: `tools/hebrew_doc.py` (text, equations) and `tools/figures.py` (drawings, already in her style).
 
 ## Order inside a part
@@ -29,6 +29,7 @@ Output: Word and PDF, in Hebrew. Code: `tools/hebrew_doc.py` (text, equations) a
 12. Double space between parts. A formula never breaks between lines; a short part does not split between pages.
 
 ## Before showing it
+**`tools/clean_pdf.py` on the finished PDF says "nothing hidden"** (her rule, 2026-12-27: she must never see hidden attachments) ·
 Recompute every number separately · `check()` in `hebrew_doc.py` prints 0 Hebrew runs without direction · look at **every** page of the
 PDF, not only the changed one · no letter touches a line · if her file is open (locked), save under a new name and say so · when she
 approves, only the last version stays.
@@ -43,3 +44,5 @@ approves, only the last version stays.
   The brace and everything in it are the navy of the equations, in every assignment: `state()` in `tools/figures.py`.
 - **An answer that is an equation is marked whole**, the left side too.
 - The workshop's solutions are PDF only.
+- **No hidden attachments in a PDF** (2026-12-27): Word attaches a copy of every equation and opens the attachments panel. `to_pdf()` removes them;
+  a PDF made any other way: `tools/clean_pdf.py`.

@@ -23,17 +23,24 @@ def student_id(path):
 
 
 def grades(path):
-    """[(question, grade)] from the table on page 1; questions must run 1, 2, 3..."""
+    """[(question, grade)] from the table on page 1; questions must run 1, 2, 3...
+    With a cancelled question the row is "17 × 1.25 = 21.25 → 22": the grade is the points at its end, rounded up, and the cancelled one is 0 (left empty)."""
     with pymupdf.open(path) as doc:
-        words = [w[4] for w in doc[0].get_text("words")]
-    for i in range(len(words) - 2):
-        if words[i:i + 3] == ["מספר", "שאלה", "ציון"]:
-            out, k = [], i + 3
-            while k + 1 < len(words) and words[k] == str(len(out) + 1) and re.fullmatch(r"\d+(\.\d+)?", words[k + 1]):
-                out.append((len(out) + 1, words[k + 1]))
-                k += 2
-            return out
-    return []
+        text = doc[0].get_text()
+    m = re.search(r"מספר\s+שאלה\s+ציון", text)
+    out, at = [], m.end() if m else len(text)
+    while r := re.compile(rf"\s*{len(out) + 1}(?:\s*(בוטלה)|\s+\d+ × [\d.]+ = (?:[\d.]+ → )?(\d+(?:\.\d+)?)|\s+(\d+(?:\.\d+)?))(?=\s|$)").match(text, at):
+        out.append((len(out) + 1, "0" if r[1] else r[2] or r[3]))
+        at = r.end()
+    return out
+
+
+def cancelled(path):
+    """The final grade on the cover when a question was cancelled, else None."""
+    with pymupdf.open(path) as doc:
+        text = doc[0].get_text()
+    m = re.search(r"ציון\s+סופי\s*(\d+)", text)
+    return (int(m[1]) if m else -1) if "בוטלה" in text else None
 
 
 def keys(gr):
@@ -77,6 +84,10 @@ def main():
             warn.append("NO ID IN FILE NAME")
         if not gr:
             warn.append("NO GRADE TABLE")
+        final = cancelled(p)
+        if final is not None:
+            same = sum(float(g) for _, g in gr) == final
+            warn.append(f"CANCELLED QUESTION: points with weight, final grade {final}" if same else f"STOP: the points do not add up to the final grade {final}, or are not whole")
         if sid in seen:
             warn.append("SECOND FILE OF THIS STUDENT")
         if mb > LIMIT_MB:

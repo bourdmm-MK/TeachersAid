@@ -6,10 +6,14 @@ CHECK.json: {"scores": {"1": 18, ...}, "pages": {"1": [["margin", 260], ["score"
              ["text", x0, y0, x1, y1, "Hebrew, <sub> allowed"]]}}
 "ok" = a tick; "half" = a tick with a slanted line through it: the number is right, its units or symbol are not. "write" = a small correction
 written in at the very place (a forgotten square, the right number), its left edge at x and its line at y. "brace" = a bracket that ties one
-comment to several lines. "cross" = a line through one wrong word, the right word is written above it with "text". "blank" = this page has no solution on it (empty, title page, letter), so it needs no mark.
+comment to several lines. "cross" = a line through one wrong word, the right word is written above it with "text". "empty" = you looked at this page and there is
+nothing on it, also no faint pencil: it is left out of the checked file (her rule 64; a perfectly plain page is left out by itself).
+"blank" = this page has no solution on it (title page, letter), so it needs no mark.
 Positions are pixels of the pictures made by `pages.py`. "margin" adds an empty strip of that width on the right of the page (x from the
 page's width on), for a page with no free space. "scores": {} = no cover (a further file of the same student).
+A cancelled question: "X" as its score (only when all questions are worth 20). The cover then shows score x weight = points, rounded up, with the weight explained.
 Scores and circled deductions must agree: every score is the maximum less its circles.
+"about": {"1": {"comment": [x0, y0, x1, y1]}} = the student's line every comment is about; checked by `about.py`, see there.
 "order": [3, 1, 2] = optional, the pages of the submission in question order, when they were scanned in another order.
 """
 import json
@@ -123,6 +127,20 @@ def paper(pix, box):
     return v[len(v) // 2] if v else 255
 
 
+def rough(page, box):
+    """Share of the area under a comment that is clearly darker than its paper: bold grid, erased writing. A dark photo counts as 1."""
+    p = page.get_pixmap(matrix=pymupdf.Matrix(1.5, 1.5), clip=box & page.rect, colorspace="gray")
+    if p.width < 3 or p.height < 3:
+        return 0
+    v = sorted(b"".join(p.samples[y * p.stride:y * p.stride + p.width] for y in range(p.height)))
+    light = v[len(v) * 4 // 5]
+    return 1 if light < 185 else sum(1 for q in v if q < light - 30) / len(v)
+
+
+ROUGH, LINES = .12, .02  # a small correction / a comment gets a light background above this: LINES = already when ruled lines run through it.
+# On clean paper never (Marianna, 2026-12-27)
+
+
 def html(page, box, text, size, dim=False):
     """Writes a comment, right to left. The order of the characters is set here, so a formula can never come out reversed."""
     def look(c, level, s):
@@ -151,7 +169,9 @@ def html(page, box, text, size, dim=False):
         size *= .96
     if size < .8 * first:
         print("small text", round(size / first, 2), text[:40])
-    if dim:  # a dark photo: a light strip behind the comment, or the red cannot be read
+    wide = max(sum(w + .25 * size for _, w in line) for line in lines)
+    under = rough(page, pymupdf.Rect(box.x1 - wide, box.y0, box.x1, box.y0 + len(lines) * 1.12 * size))  # only where the words are
+    if dim or under == 1 or under > LINES and any(hebrew(c) for c in text):  # a dark photo, lines, bold grid or erased writing: a light strip behind the comment, or the red cannot be read
         for i, line in enumerate(lines):
             wide = sum(w + .25 * size for _, w in line)
             page.draw_rect(pymupdf.Rect(box.x1 - wide, box.y0 + i * 1.12 * size, box.x1 + .15 * size, box.y0 + (i + 1.12) * 1.12 * size), color=None, fill=(1, 1, 1), fill_opacity=.8)
@@ -169,7 +189,17 @@ def html(page, box, text, size, dim=False):
     ink.write_text(page, color=RED)
 
 
+def written(x, y, text, size):
+    """The box a small correction takes."""
+    w = sum((HEB if hebrew(c) else LAT).text_length(c, size * (.68 if level else 1)) for c, level in words(f"<span>{text}</span>")[0])
+    up, down = (.86, -.3) if text.startswith("<sup>") else (.72, .1)
+    return pymupdf.Rect(x - .08 * size, y - up * size, x + w + .08 * size, y + down * size)
+
+
 def write(page, x, y, text, size):
+    box = written(x, y, text, size)
+    if rough(page, box) > ROUGH:
+        page.draw_rect(box, color=None, fill=(1, 1, 1), fill_opacity=.75)
     ink = pymupdf.TextWriter(page.rect)
     for c, level in words(f"<span>{text}</span>")[0]:
         f, k = HEB if hebrew(c) else LAT, size * (.68 if level else 1)
@@ -197,12 +227,101 @@ def score(page, x, y, text, size):
     ink.write_text(page, color=RED)
 
 
+def filled(x0, y0, x1, y1, text):
+    """The part of a comment's box that its words take, about; the words start at the right."""
+    long = len(re.sub("<[^>]*>", "", text)) * 11
+    lines = max(1, -(-long // max(x1 - x0, 1)) + text.count("<br"))
+    return max(x0, x1 - long) if lines == 1 else x0, y0, x1, min(y1, y0 + 31 * lines)
+
+
+def apart(p, q):
+    return ((max(q[0] - p[2], p[0] - q[2], 0)) ** 2 + (max(q[1] - p[3], p[1] - q[3], 0)) ** 2) ** .5
+
+
+def circles(n, items):
+    """A deduction circle stands right beside the comment that explains it, not beside the answer (Marianna, 2026-12-27, rule 57)."""
+    notes = [filled(*a[:5]) for k, *a in items if k == "text"]
+    for a in (a for k, *a in items if k == "minus"):
+        gap = min((apart((a[0] - 26, a[1] - 26, a[0] + 26, a[1] + 26), q) for q in notes), default=None)
+        if gap is None:
+            print(f"page {n}: deduction {a[2]} at {a[0]:.0f},{a[1]:.0f} has no comment on its page")
+        elif gap > 100:
+            print(f"page {n}: deduction {a[2]} at {a[0]:.0f},{a[1]:.0f} is {gap:.0f} away from the nearest comment; put it beside the comment that explains it")
+
+
+def away(box, items):
+    """Pixels from a comment to the nearest mark on its page: her rule 57, a comment stands right beside the place it is about."""
+    box = filled(*box)
+    spots = {"minus": lambda a: (a[0] - 26, a[1] - 26, a[0] + 26, a[1] + 26), "ok": lambda a: (a[0], a[1] - 26, a[0] + 40, a[1] + 16),
+             "write": lambda a: (a[0], a[1] - 25, a[0] + 40, a[1]), "brace": lambda a: (a[0] - 12, a[1], a[0], a[2]),
+             "missing": lambda a: (min(a[0], a[3]) - 17, min(a[1], a[4]) - 17, max(a[0], a[3]) + 17, max(a[1], a[4]) + 17)}
+    spots["half"] = spots["ok"]
+    spots["ring"] = spots["cross"] = spots["sign"] = lambda a: (min(a[0], a[2]), min(a[1], a[3]), max(a[0], a[2]), max(a[1], a[3]))
+    gaps = [apart(box, q) for q in (spots[k](a) for k, *a in items if k in spots)]
+    return min(gaps, default=None)
+
+
 def dark(pix, box):
     """Part of a box that is covered by writing (darker than the paper round it)."""
     x0, y0, x1, y1 = [int(v) for v in box]
     rows = [pix.samples[y * pix.stride + max(x0, 0):y * pix.stride + min(x1, pix.width)] for y in range(max(y0, 0), min(y1, pix.height), 2)]
     v = sorted(b"".join(rows))
     return sum(1 for q in v if q < v[len(v) * 3 // 4] - 70) / len(v) if v else 0
+
+
+def plain(page):
+    """A page with nothing on it at all: one shade of grey, no text, no notes. A scan of an empty sheet is not plain: look at it, then "empty"."""
+    if page.get_text().strip() or any(True for _ in page.annots()):
+        return False
+    s = page.get_pixmap(dpi=100, colorspace="gray").samples
+    return max(s) - min(s) <= 3
+
+
+def empty_pages(d, marks):
+    """The pages that are left out of the checked file (rule 64); when all are empty, none."""
+    bare = [n for n in range(1, len(d) + 1) if ["empty"] in marks.get(n, []) or marks.get(n, []) in ([], [["blank"]]) and plain(d[n - 1])]
+    return [] if len(bare) == len(d) else bare
+
+
+def cover(c, scores):
+    """A ruled table, question number and score only, everything centred in its cell (her rules, 2026-12-26). Returns the final grade.
+    A cancelled question: score x weight = points, rounded UP to a whole number, because the site takes whole numbers only;
+    the final grade is the sum of the rounded points (Marianna, 2026-12-27, rule 61)."""
+    bold = pymupdf.Font(fontfile="C:/Windows/Fonts/davidbd.ttf")
+    wide, h, right, top, size = (130, 130), 34, 535, 60, 18
+    live = [s for _, s in scores if s != "X"]
+    total = sum(live)
+    rows = [(str(q), str(s)) for q, s in scores]
+    if len(live) < len(scores):
+        if not live or 100 % len(live):
+            raise SystemExit(f"{len(live)} questions left: a full score is not a whole number of points; ask her how to weigh them")
+        exact = lambda v: f"{v:.2f}".rstrip("0").rstrip(".")
+        weight, full = 5 / len(live), 100 // len(live)
+        up = lambda s: -(-5 * s // len(live))
+        total = sum(up(s) for s in live)
+        rows = [(str(q), "בוטלה" if s == "X" else f"{s} × {exact(weight)} = {exact(s * weight)}" + (f" → {up(s)}" if up(s) * len(live) != 5 * s else "")) for q, s in scores]
+        rows.append(("ציון סופי", str(total)))
+        gone = ", ".join(str(q) for q, s in scores if s == "X")
+        one = "," not in gone
+        wide, right = (105, 215), 550
+        note = (f"{'שאלה' if one else 'שאלות'} {gone} {'בוטלה' if one else 'בוטלו'}, לכן כל אחת מ-{len(live)} השאלות האחרות שווה {full} נקודות במקום 20. "
+                f"הציון של כל שאלה: הנקודות שקיבלת מתוך 20, כפול {exact(weight)}, מעוגל כלפי מעלה למספר שלם.")
+        html(c, pymupdf.Rect(30, top + 4, right - sum(wide) - 15, top + 230), note, 14)
+    ink = pymupdf.TextWriter(c.rect)
+    for r, row in enumerate([("מספר שאלה", "ציון")] + rows):
+        x1 = right
+        for w, t in zip(wide, row):
+            cell = pymupdf.Rect(x1 - w, top + r * h, x1, top + (r + 1) * h)
+            x1 -= w
+            c.draw_rect(cell, color=RED, width=1)
+            shown = t[::-1] if hebrew(t[0]) else t  # Hebrew is written left to right here
+            fonts = [bold if bold.has_glyph(ord(ch)) else LAT for ch in shown]
+            x = cell.x0 + (w - sum(f.text_length(ch, size) for f, ch in zip(fonts, shown))) / 2
+            for f, ch in zip(fonts, shown):
+                ink.append((x, cell.y0 + h / 2 + size * .33), ch, font=f, fontsize=size)
+                x += f.text_length(ch, size)
+    ink.write_text(c, color=RED)
+    return total
 
 
 def mark(source, out, scores, marks, hide=None, order=None):
@@ -216,8 +335,15 @@ def mark(source, out, scores, marks, hide=None, order=None):
             q = flat.new_page(width=p.rect.width, height=p.rect.height)
             q.insert_image(q.rect, stream=p.get_pixmap(matrix=pymupdf.Matrix(1.6 * z, 1.6 * z)).tobytes("jpeg"))
         d = flat
-    for n in range(1, len(d) + 1):
+    bare = empty_pages(d, marks)
+    for n in bare:
+        if [i for i in marks.get(n, []) if i[0] not in ("empty", "blank")]:
+            raise SystemExit(f"page {n} is called empty and has marks")
+    if bare:
+        print("empty pages left out:", *bare)
+    for n in (n for n in range(1, len(d) + 1) if n not in bare):
         wording(n, marks.get(n, []))
+        circles(n, marks.get(n, []))
     for n, items in marks.items():
         p = d[n - 1]
         z = scale(p)
@@ -233,6 +359,13 @@ def mark(source, out, scores, marks, hide=None, order=None):
                 covered = dark(before, a[:4])
                 if covered > .02:
                     print(f"page {n}: covers writing ({covered:.0%})", a[4][:40])
+                gap = away(a[:5], items)
+                if gap is not None and gap > 70:
+                    print(f"page {n}: nearest mark is {gap:.0f} away; look that it stands right beside its place", a[4][:40])
+            small = {"write": lambda: [v * z for v in written(a[0] / z, a[1] / z, a[2], 30 / z)], "score": lambda: [a[0] + 25, a[1], a[0] + 95, a[1] + 38],
+                     "minus": lambda: [a[0] - 26, a[1] - 26, a[0] + 26, a[1] + 26]}.get(kind)
+            if small and dark(before, small()) > .06:  # her rule 57: nothing of ours on the student's writing
+                print(f"page {n}: {kind} at {a[0]:.0f},{a[1]:.0f} covers writing ({dark(before, small()):.0%})")
             if kind in ("ok", "half"):
                 x, y = a[0] / z, a[1] / z
                 p.draw_polyline([(x, y), (x + 10 / z, y + 16 / z), (x + 40 / z, y - 26 / z)], color=RED, width=4 / z)
@@ -273,27 +406,19 @@ def mark(source, out, scores, marks, hide=None, order=None):
                 p.insert_text(((a[0] - 17) / z, (a[1] + (11 if a[2] < 10 else 8)) / z), f"-{a[2]}", fontsize=(32 if a[2] < 10 else 23) / z, color=RED)
             elif kind == "text":
                 html(p, pymupdf.Rect(*[v / z for v in a[:4]]), a[4], 25 / z, paper(before, a[:4]) < 150)
+    if not scores and bare:
+        d.select([i for i in range(len(d)) if i + 1 not in bare])
     if not scores:  # a further file of a student who handed in several: the cover is on the first one
-        tidy(a4(d)).save(out, garbage=4, deflate=True)  # one size for all pages, no attachment panel
+        tidy(a4(d)).save(out, garbage=1, deflate=True)  # one size for all pages, no attachment panel
         return 0
-    # cover: a ruled table, question number and score only, everything centred in its cell (her rules, 2026-12-26)
-    c = d.new_page(0, width=595, height=842)
-    bold = pymupdf.Font(fontfile="C:/Windows/Fonts/davidbd.ttf")
-    w, h, right, top, size = 130, 34, 535, 60, 18
-    ink = pymupdf.TextWriter(c.rect)
-    for r, row in enumerate([("מספר שאלה", "ציון")] + [(str(q), str(s)) for q, s in scores]):
-        for k, t in enumerate(row):
-            cell = pymupdf.Rect(right - (k + 1) * w, top + r * h, right - k * w, top + (r + 1) * h)
-            c.draw_rect(cell, color=RED, width=1)
-            shown = t if t.isdigit() else t[::-1]  # Hebrew is written left to right here
-            ink.append((cell.x0 + (w - bold.text_length(shown, size)) / 2, cell.y0 + h / 2 + size * .33), shown, font=bold, fontsize=size)
-    ink.write_text(c, color=RED)
+    total = cover(d.new_page(0, width=595, height=842), scores)
     if order:  # the student's pages in question order, behind the cover; pages are only moved, never dropped
         if sorted(order) != list(range(1, len(d))):
             raise SystemExit(f"order must name each of the {len(d) - 1} pages once")
-        d.select([0] + order)
-    tidy(a4(d)).save(out, garbage=4, deflate=True)  # one size for all pages, no attachment panel
-    return sum(s for _, s in scores)
+    if order or bare:
+        d.select([0] + [n for n in order or range(1, len(d)) if n not in bare])
+    tidy(a4(d)).save(out, garbage=1, deflate=True)  # one size for all pages, no attachment panel
+    return total
 
 
 if __name__ == "__main__":
