@@ -54,3 +54,9 @@ approves, only the last version stays.
 - **Two framed formulas on one line are aligned:** same frame height, same line.
 - **Multiple-choice answers start under the text of their part**, not under its letter.
   The last two are built into `work/sadna/sdoc.py` only (`math()`, `options()`), not yet into `tools/hebrew_doc.py`.
+
+## Her correction of 2026-12-27 (Yesodot, assignment 04, the prism)
+
+- **A question with several cases: first what is common to all of them, once; then each case by itself, to its end.** Never back and forth between
+  the cases. When the question is also divided into parts, the letters of the parts repeat inside each case, and each case has one drawing with
+  its own angles, on its own page (this layout is Claude's choice).
